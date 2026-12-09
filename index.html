@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abel 01 - Aventura Cibernética</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #0f0f13;
+            color: #00ffcc;
+            font-family: 'Courier New', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        canvas {
+            border: 2px solid #00ffcc;
+            background: #1a1a24;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.3);
+        }
+        .ui {
+            margin-top: 10px;
+            font-size: 18px;
+            text-align: center;
+        }
+        .controls {
+            margin-top: 10px;
+            display: flex;
+            gap: 15px;
+        }
+        button {
+            background: #00ffcc;
+            color: #0f0f13;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        button:active {
+            background: #00b386;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas" width="800" height="400"></canvas>
+    <div class="ui">
+        Pontos: <span id="score">0</span> | Vidas: <span id="lives">3</span>
+    </div>
+    <div class="controls">
+        <button onclick="moveLeft()">ESQUERDA</button>
+        <button onclick="jump()">PULAR</button>
+        <button onclick="moveRight()">DIREITA</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let score = 0;
+        let lives = 3;
+        let isGameOver = false;
+
+        const player = {
+            x: 50,
+            y: 300,
+            width: 30,
+            height: 50,
+            color: '#00ffcc',
+            dy: 0,
+            jumpPower: -10,
+            grounded: false
+        };
+
+        const gravity = 0.5;
+
+        const obstacle = {
+            x: 800,
+            y: 320,
+            width: 20,
+            height: 30,
+            speed: 5,
+            color: '#ff3366'
+        };
+
+        function jump() {
+            if (player.grounded && !isGameOver) {
+                player.dy = player.jumpPower;
+                player.grounded = false;
+            }
+        }
+
+        function moveLeft() {
+            if (player.x > 20 && !isGameOver) player.x -= 15;
+        }
+
+        function moveRight() {
+            if (player.x < canvas.width / 2 && !isGameOver) player.x += 15;
+        }
+
+        window.addEventListener('keydown', e => {
+            if (e.code === 'Space' || e.code === 'ArrowUp') jump();
+            if (e.code === 'ArrowLeft') moveLeft();
+            if (e.code === 'ArrowRight') moveRight();
+        });
+
+        function update() {
+            if (isGameOver) return;
+
+            player.dy += gravity;
+            player.y += player.dy;
+
+            if (player.y > 300) {
+                player.y = 300;
+                player.dy = 0;
+                player.grounded = true;
+            }
+
+            obstacle.x -= obstacle.speed;
+            if (obstacle.x < -20) {
+                obstacle.x = 800;
+                score += 10;
+                document.getElementById('score').innerText = score;
+                obstacle.speed += 0.2;
+            }
+
+            if (
+                player.x < obstacle.x + obstacle.width &&
+                player.x + player.width > obstacle.x &&
+                player.y < obstacle.y + obstacle.height &&
+                player.y + player.height > obstacle.y
+            ) {
+                lives--;
+                document.getElementById('lives').innerText = lives;
+                obstacle.x = 800;
+                if (lives <= 0) {
+                    isGameOver = true;
+                }
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Chão
+            ctx.fillStyle = '#2a2a3d';
+            ctx.fillRect(0, 350, canvas.width, 50);
+
+            // Abel 01 (Jogador)
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '12px Courier New';
+            ctx.fillText("Abel 01", player.x - 5, player.y - 10);
+
+            // Obstáculo
+            ctx.fillStyle = obstacle.color;
+            ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+
+            if (isGameOver) {
+                ctx.fillStyle = '#ff3366';
+                ctx.font = '36px Courier New';
+                ctx.fillText("FIM DE JOGO", 280, 200);
+            }
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        loop();
+    </script>
+</body>
+</html>
